@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Black Chamber</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="Tactical roulette game scene"></canvas>
+
+  <header class="hud" id="hud">
+    <div class="hud-left">
+      <div class="stat"><span>HP</span><strong id="playerHp">6/6</strong></div>
+      <div class="stat"><span>AI</span><strong id="aiHp">6/6</strong></div>
+    </div>
+    <div class="hud-center">
+      <div class="round" id="roundLabel">ROUND 1</div>
+      <div class="chamber" id="chamberLabel">0 LIVE · 0 BLANK</div>
+    </div>
+    <div class="hud-right">
+      <div class="stat cash"><span>CASH</span><strong id="cashLabel">$0</strong></div>
+      <div class="stat"><span>RT</span><strong id="rtLabel">0</strong></div>
+    </div>
+  </header>
+
+  <main id="menu" class="screen active" aria-label="Main menu">
+    <div class="menu-grid">
+      <section class="brand">
+        <p class="eyebrow">SYNDICATE TABLE 07</p>
+        <h1>BLACK<br><em>CHAMBER</em></h1>
+        <p class="tagline">One chamber. Two wills. No tie.</p>
+      </section>
+      <nav class="menu-actions" aria-label="Main menu actions">
+        <button class="primary" data-action="play">Play</button>
+        <button data-action="stats">Career stats</button>
+        <button data-action="skill">Skill tree</button>
+        <button data-action="practice">QTE practice</button>
+        <button data-action="safe">Safe room</button>
+        <button data-action="settings">Settings</button>
+      </nav>
+      <section class="mode-panel">
+        <span>GAME MODE</span>
+        <div class="segmented" id="modeControls">
+          <button data-mode="standard" class="active">Standard</button>
+          <button data-mode="endless">Endless</button>
+          <button data-mode="hardcore">Hardcore</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <section id="turnPanel" class="turn-panel hidden" aria-live="polite">
+    <div id="phaseLabel" class="phase">YOUR TURN</div>
+    <div id="itemTray" class="item-tray"></div>
+    <div class="shot-controls">
+      <button id="pickupGun" class="action primary">PICK UP SHOTGUN</button>
+      <div id="targetControls" class="target-controls hidden">
+        <button data-target="ai" class="action">FIRE AT DEALER</button>
+        <button data-target="self" class="action danger">FIRE AT SELF</button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="actionCallout" class="action-callout hidden"></aside>
+
+  <section id="qte" class="qte hidden" aria-live="assertive">
+    <div class="qte-box">
+      <p id="qteTitle">DODGE</p>
+      <div id="qteContent"></div>
+      <div class="qte-foot"><span id="qteHint">ACT FAST</span><b id="qteTimer">1.00</b></div>
+    </div>
+  </section>
+
+  <section id="modal" class="modal hidden" aria-modal="true" role="dialog">
+    <div class="modal-card">
+      <button id="modalClose" class="icon-close" aria-label="Close">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </section>
+
+  <section id="endScreen" class="screen end-screen hidden">
+    <div class="end-card">
+      <p id="endKicker" class="eyebrow">MATCH COMPLETE</p>
+      <h2 id="endTitle">DEATH</h2>
+      <div id="receipt" class="receipt"></div>
+      <div class="end-actions">
+        <button id="retryRun" class="primary">Retry run</button>
+        <button id="safeRun">Safe room</button>
+        <button id="menuRun">Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <button id="muteButton" class="mute" aria-label="Toggle sound">SOUND ON</button>
+
+  <script src="js/types-and-catalog.js"></script>
+  <script src="js/soundEngine.js"></script>
+  <script src="js/tableCanvas.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/uiAndTerminal.js"></script>
+</body>
+</html>
