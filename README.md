@@ -16,6 +16,8 @@ Use the mouse to aim and select actions. Use `1`-`6` for quick item use where en
 
 Progress, cash, items, badges, skins, and rebirth state are stored in `localStorage`.
 
+The chamber HUD shows the remaining live and blank shells. At each round start, both the player and dealer gain up to two items, with a six-item cap; clearing a round also offers a reward choice. The Saw shrinks the player's shotgun until the next shot, Lens flashes the next shell's type, and dealer Cuffs briefly lock the player's dodge and show a cuffed status. For Timing Ring and Dead Center dodges, gold is safe, gray is a 50/50 dodge, and outside is a hit; timing out deals double damage.
+
 ## Credits
 
 Black Chamber is an original fan-made game inspired by *Buckshot Roulette* by Mike Klubnika. It is not affiliated with or endorsed by the creator. No *Buckshot Roulette* artwork, audio, or other game assets are included; the game's visuals are drawn with original code. Opponent-passive and turn-strategy ideas are also informed by the user-created [Shell Syndicate Play](https://shell-syndicate-play.base44.app/); no source code or assets are reused.

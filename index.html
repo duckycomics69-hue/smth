@@ -8,11 +8,21 @@
 </head>
 <body>
   <canvas id="scene" aria-label="Tactical roulette game scene"></canvas>
+  <div id="lensFlash" class="lens-flash hidden" aria-live="assertive">
+    <div><span>X-RAY SCAN</span><strong id="lensResult"></strong></div>
+  </div>
+  <div id="cuffEffect" class="cuff-effect hidden" aria-hidden="true">
+    <i class="chain-link"></i><i class="chain-link"></i><strong>CUFFED</strong>
+  </div>
+  <div id="cuffStatus" class="cuff-status hidden" role="status">CUFFED · DODGE LOCKED</div>
 
   <header class="hud" id="hud">
     <div class="hud-left">
       <div class="stat"><span>HP</span><strong id="playerHp">6/6</strong></div>
-      <div class="stat"><span>AI</span><strong id="aiHp">6/6</strong></div>
+      <div class="stat ai-stat">
+        <div class="ai-stat-hp"><span>AI</span><strong id="aiHp">6/6</strong></div>
+        <small id="aiItemCount">0/6 GEAR</small>
+      </div>
     </div>
     <div class="hud-center">
       <div class="round" id="roundLabel">ROUND 1</div>
@@ -67,7 +77,9 @@
   <section id="qte" class="qte hidden" aria-live="assertive">
     <div class="qte-box">
       <p id="qteTitle">DODGE</p>
+      <p id="qteRules" class="qte-rules"></p>
       <div id="qteContent"></div>
+      <p id="qteResult" class="qte-result" aria-live="polite"></p>
       <div class="qte-foot"><span id="qteHint">ACT FAST</span><b id="qteTimer">1.00</b></div>
     </div>
   </section>
