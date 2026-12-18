@@ -31,6 +31,7 @@
     <div class="hud-right">
       <div class="stat cash"><span>CASH</span><strong id="cashLabel">$0</strong></div>
       <div class="stat"><span>RT</span><strong id="rtLabel">0</strong></div>
+      <button id="pauseButton" class="pause-button hidden" aria-label="Pause match">PAUSE</button>
     </div>
   </header>
 
@@ -74,6 +75,18 @@
 
   <aside id="actionCallout" class="action-callout hidden"></aside>
 
+  <section id="predictionOverlay" class="prediction-overlay hidden" role="alertdialog" aria-labelledby="predictionTitle">
+    <div class="prediction-card">
+      <p class="eyebrow">WARNING · AI PREDICTING YOU</p>
+      <h2 id="predictionTitle">SKILL CHECK</h2>
+      <p id="predictionRule" class="prediction-rule">Responding costs 1 HP. Ignore this check to face the real dodge check.</p>
+      <div id="predictionContent" class="prediction-content"></div>
+      <div id="predictionCountdown" class="prediction-countdown" aria-live="off">00:01.200</div>
+      <div class="prediction-timer"><i id="predictionTimerFill"></i></div>
+      <small>RED CHECK · RESPOND = −1 HP · IGNORE TO DODGE</small>
+    </div>
+  </section>
+
   <section id="qte" class="qte hidden" aria-live="assertive">
     <div class="qte-box">
       <p id="qteTitle">DODGE</p>
@@ -101,6 +114,15 @@
         <button id="safeRun">Safe room</button>
         <button id="menuRun">Main menu</button>
       </div>
+    </div>
+  </section>
+
+  <section id="pauseOverlay" class="pause-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="pause-card">
+      <p class="eyebrow">THE TABLE IS WAITING</p>
+      <h2 id="pauseTitle">PAUSED</h2>
+      <button id="resumeButton" class="primary">RESUME MATCH</button>
+      <button id="quitMatchButton" class="quit-button">QUIT TO MAIN MENU</button>
     </div>
   </section>
 
