@@ -10,14 +10,50 @@ class UIController {
       guard:{name:'Blacksteel Guard',description:'Block the next live hit you take',cost:350,rebirth:1},
       xray:{name:'X-Ray Card',description:'Reveal the first shell of your next chamber',cost:250,rebirth:2},
       silencer:{name:'Deadeye Silencer',description:'The dealer cannot dodge your next live shot',cost:400,rebirth:2},
-      reflex:{name:'Reflex Tonic',description:'Make your next dodge check more forgiving',cost:300,rebirth:3}
+      reflex:{name:'Reflex Tonic',description:'Make your next dodge check more forgiving',cost:300,rebirth:3},
+      bounty:{name:'House Cut',description:'Add $50 to your next round-clear payout',cost:250,rebirth:0}
     };
+    this.expandRoundUpgradeCatalog();
     this.skillTree=[
       {name:'COMBAT',nodes:[{key:'hp',name:'Vital Frame',description:'+1 starting max HP per rank',max:5},{key:'damage',name:'Heavy Hand',description:'+1 damage on live hits per rank',max:3,requires:{hp:1}},{key:'precision',name:'Deadeye',description:'Reduce dealer dodge chance by 5% per rank',max:3,requires:{damage:1}}]},
       {name:'SURVIVAL',nodes:[{key:'qte',name:'Reflex Training',description:'Gain more time on dodge checks',max:5},{key:'armor',name:'Composure',description:'Reduce timeout damage after rank 1',max:3,requires:{qte:1}},{key:'counter',name:'Close-Call Bounty',description:'Earn +$10 per rank when you dodge',max:3,requires:{armor:1}}]},
       {name:'SYNDICATE',nodes:[{key:'cash',name:'House Edge',description:'+10% cash from payouts per rank',max:5},{key:'bonus',name:'Blood Money',description:'+10% round-clear payout per rank',max:5,requires:{cash:1}},{key:'reserve',name:'Second Wind',description:'Heal +1 extra HP per rank after a round',max:3,requires:{bonus:1}}]}
     ];
     sound.setVolume(this.game.data.settings.volume);sound.muted=!!this.game.data.settings.muted;this.bind();this.refresh()
+  }
+  expandRoundUpgradeCatalog(){
+    const families=[
+      {key:'frame',name:'Reinforced Frame',effect:'maxHp'},
+      {key:'fieldKit',name:'Field Kit',effect:'heal'},
+      {key:'cache',name:'Syndicate Cache',effect:'cash'},
+      {key:'tuning',name:'Saw Tuning',effect:'saw'},
+      {key:'barrel',name:'First Blood Barrel',effect:'damage'},
+      {key:'guard',name:'Blacksteel Guard',effect:'guard'},
+      {key:'xray',name:'X-Ray Card',effect:'xray'},
+      {key:'silencer',name:'Deadeye Silencer',effect:'silencer'},
+      {key:'reflex',name:'Reflex Tonic',effect:'reflex'},
+      {key:'bounty',name:'House Cut',effect:'bounty'}
+    ];
+    const rebirthByFamily={frame:0,fieldKit:0,cache:0,tuning:1,barrel:1,guard:1,xray:2,silencer:2,reflex:3,bounty:0};
+    for(const family of families){
+      for(let tier=1;tier<=29;tier++){
+        const key=`${family.key}_${String(tier).padStart(2,'0')}`;let amount=1+Math.floor((tier-1)/10);const rebirth=Math.min(3,rebirthByFamily[family.key]+Math.floor((tier-1)/15));
+        if(family.effect==='heal'&&amount===1)amount=2;
+        const value=['cash','bounty'].includes(family.effect)?(family.effect==='cash'?75:50)*amount:amount;
+        this.roundUpgradeCatalog[key]={
+          name:`${family.name} · Mk ${String(tier).padStart(2,'0')}`,
+          description:`At the next round break: ${family.effect==='maxHp'?`gain ${value} maximum HP`:family.effect==='heal'?`restore ${value} HP`:family.effect==='cash'?`gain $${value}`:family.effect==='saw'?`gain ${value} Saw level${value===1?'':'s'}`:family.effect==='damage'?`add ${value} damage to your next live hit`:family.effect==='guard'?`block ${value} incoming live hit${value===1?'':'s'}`:family.effect==='xray'?`reveal the next ${value} shell${value===1?'':'s'}`:family.effect==='silencer'?`prevent dealer dodges for ${value} live shot${value===1?'':'s'}`:family.effect==='reflex'?`gain ${value} dodge bonus${value===1?'':'es'}`:`add $${value} to your next round-clear payout`}.`,
+          cost:125+Math.floor(tier/3)*40,
+          rebirth:Math.max(rebirth,Math.min(3,Math.floor((tier-1)/10))),
+          effect:family.effect,
+          value
+        }
+      }
+    }
+    for(const family of families){
+      const base=this.roundUpgradeCatalog[family.key],value=family.effect==='heal'?3:family.effect==='cash'?150:family.effect==='bounty'?50:1;
+      base.effect=family.effect;base.value=value
+    }
   }
   bind(){
     document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>this.menuAction(b.dataset.action));
@@ -82,6 +118,8 @@ class UIController {
   }
   hideItemTooltip(){document.getElementById('itemTooltip').classList.add('hidden')}
   showCuffs(){if(this.game.data.settings.reduceMotion)return;const effect=document.getElementById('cuffEffect');clearTimeout(this.cuffEffectTimer);effect.classList.remove('hidden','active');void effect.offsetWidth;effect.classList.add('active');this.cuffEffectTimer=setTimeout(()=>{effect.classList.remove('active');effect.classList.add('hidden')},1200)}
+  showAiItem(name){const symbols={Saw:'✂',Cuffs:'⛓',Beer:'▰'},effect=document.getElementById('aiItemEffect');document.getElementById('aiItemIcon').textContent=symbols[name]||'◆';document.getElementById('aiItemLabel').textContent='DEALER USED '+name.toUpperCase();clearTimeout(this.aiItemEffectTimer);effect.classList.remove('hidden','active');void effect.offsetWidth;effect.classList.add('active');this.aiItemEffectTimer=setTimeout(()=>{effect.classList.remove('active');effect.classList.add('hidden')},1400)}
+  revealChamberShells(shells){const result=document.getElementById('lensResult');result.textContent=shells.length?`NEXT ${shells.length}: `+shells.map((live,index)=>`${index+1} ${live?'LIVE':'BLANK'}`).join(' · '):'CHAMBER EMPTY';this.callout('X-RAY • '+result.textContent);if(this.game.data.settings.reduceMotion)return;const overlay=document.getElementById('lensFlash');clearTimeout(this.lensHideTimer);overlay.classList.remove('hidden','active');void overlay.offsetWidth;overlay.classList.add('active');this.lensHideTimer=setTimeout(()=>{overlay.classList.remove('active');overlay.classList.add('hidden')},1100)}
   revealLens(live){const overlay=document.getElementById('lensFlash'),result=document.getElementById('lensResult');result.textContent=live===undefined?'CHAMBER EMPTY':live?'NEXT SHELL: LIVE':'NEXT SHELL: BLANK';this.callout('LENS • '+result.textContent);if(this.game.data.settings.reduceMotion)return;clearTimeout(this.lensHideTimer);overlay.classList.remove('hidden','active');void overlay.offsetWidth;overlay.classList.add('active');this.lensHideTimer=setTimeout(()=>{overlay.classList.remove('active');overlay.classList.add('hidden')},1100)}
   animateResult(result){if(this.game.data.settings.reduceMotion)return;this.canvas.animateResult(result);document.body.classList.remove('scene-hit','scene-dodge');document.body.classList.add(result==='dodge'?'scene-dodge':'scene-hit');clearTimeout(this.resultAnimationTimer);this.resultAnimationTimer=setTimeout(()=>document.body.classList.remove('scene-hit','scene-dodge'),420)}
   callout(text){const el=document.getElementById('actionCallout');el.textContent=text;el.classList.remove('hidden');clearTimeout(this.calloutTimer);this.calloutTimer=setTimeout(()=>el.classList.add('hidden'),2200)}
@@ -103,8 +141,9 @@ class UIController {
       html+='</div>'
     }
     if(section==='round'){
-      html+='<p class="item-description">Buy a one-time upgrade here. Purchased upgrades appear as choices after you clear a round.</p><div class="shop-grid">';
-      for(const [key,upgrade] of Object.entries(this.roundUpgradeCatalog)){
+      const discovered=new Set((g.data.roundUpgradeUnlocked||[]).filter(key=>typeof key==='string')),baseKeys=['frame','fieldKit','cache','tuning','barrel','guard','xray','silencer','reflex','bounty'],visible=Object.entries(this.roundUpgradeCatalog).filter(([key])=>baseKeys.includes(key)||discovered.has(key)),unknown=Object.keys(this.roundUpgradeCatalog).length-visible.length,eligibleUnknown=Object.entries(this.roundUpgradeCatalog).filter(([key,upgrade])=>!baseKeys.includes(key)&&!discovered.has(key)&&(upgrade.rebirth||0)<=rebirths).length;
+      html+=`<p class="item-description">Buy an upgrade once to add it to your round-clear reward choices. The catalog contains ${Object.keys(this.roundUpgradeCatalog).length} upgrades; ${visible.length} blueprints are known and ${unknown} remain undiscovered.</p><div class="upgrade-intel"><b>SEALED SUPPLY INTEL</b><span>Pay $250 to uncover three random upgrade blueprints. Each blueprint can then be stocked below.</span><button ${eligibleUnknown===0||g.data.cash<250?'disabled':''} onclick="ui.revealRoundUpgradeIntel()">OPEN INTEL CACHE · $250</button></div><div class="shop-grid">`;
+      for(const [key,upgrade] of visible){
         const stock=g.data.roundUpgradeStock?.[key]||0,required=upgrade.rebirth||0,unlocked=required<=rebirths;
         html+=`<div class="shop-item"><b>${upgrade.name}</b><p class="item-description">${upgrade.description}</p><small class="unlock-status">${unlocked?'AVAILABLE':'REBIRTH '+required+' REQUIRED'}</small><p>IN STOCK: ${stock}</p><button ${!unlocked||g.data.cash<upgrade.cost?'disabled':''} onclick="ui.buyRoundUpgrade('${key}')">${unlocked?'Buy':'Locked'} · $${upgrade.cost}</button></div>`
       }
@@ -128,7 +167,15 @@ class UIController {
     }
     this.openModal(html)
   }
-  buyRoundUpgrade(key){const g=this.game,upgrade=this.roundUpgradeCatalog[key];if(!upgrade)return;if((upgrade.rebirth||0)>(g.data.rebirthCount||0)){this.callout('REQUIRES REBIRTH '+upgrade.rebirth);return}if(g.data.cash<upgrade.cost){this.callout('NOT ENOUGH CASH');return}g.data.roundUpgradeStock=g.data.roundUpgradeStock||{};g.data.cash-=upgrade.cost;g.data.roundUpgradeStock[key]=(g.data.roundUpgradeStock[key]||0)+1;g.persist();this.openShop('round')}
+  revealRoundUpgradeIntel(){
+    const g=this.game,known=new Set((g.data.roundUpgradeUnlocked||[]).filter(key=>typeof key==='string')),base=new Set(['frame','fieldKit','cache','tuning','barrel','guard','xray','silencer','reflex','bounty']),unknown=Object.entries(this.roundUpgradeCatalog).filter(([key,upgrade])=>!base.has(key)&&!known.has(key)&&(upgrade.rebirth||0)<=(g.data.rebirthCount||0));
+    if(!unknown.length){this.callout('NO ELIGIBLE BLUEPRINTS LEFT TO DISCOVER');return}
+    if(g.data.cash<250){this.callout('NOT ENOUGH CASH');return}
+    g.data.cash-=250;
+    for(let i=0;i<3&&unknown.length;i++){const index=Math.floor(Math.random()*unknown.length),[entry]=unknown.splice(index,1);known.add(entry[0])}
+    g.data.roundUpgradeUnlocked=[...known];g.persist();this.openShop('round');this.refresh();this.callout('INTEL CACHE OPENED • NEW BLUEPRINTS DISCOVERED')
+  }
+  buyRoundUpgrade(key){const g=this.game,upgrade=this.roundUpgradeCatalog[key],base=new Set(['frame','fieldKit','cache','tuning','barrel','guard','xray','silencer','reflex','bounty']);if(!upgrade||(!base.has(key)&&!(g.data.roundUpgradeUnlocked||[]).includes(key)))return;if((upgrade.rebirth||0)>(g.data.rebirthCount||0)){this.callout('REQUIRES REBIRTH '+upgrade.rebirth);return}if(g.data.cash<upgrade.cost){this.callout('NOT ENOUGH CASH');return}g.data.roundUpgradeStock=g.data.roundUpgradeStock||{};g.data.cash-=upgrade.cost;g.data.roundUpgradeStock[key]=(g.data.roundUpgradeStock[key]||0)+1;g.persist();this.openShop('round');this.refresh()}
   buyItem(name,cost){const g=this.game,item=window.ITEM_CATALOG[name];if(!item)return;if(item.rebirth>(g.data.rebirthCount||0)){this.callout('REQUIRES REBIRTH '+item.rebirth);return}if(g.data.cash<cost){this.callout('NOT ENOUGH CASH');return}if(!g.data.ownedItems.includes(name))g.data.ownedItems.push(name);g.data.itemLevels[name]=(g.data.itemLevels[name]||1)+1;g.data.cash-=cost;g.persist();this.openShop()}
   buyBadge(name,cost){const g=this.game,badge=window.BADGE_CATALOG[name];if(!badge||g.data.ownedBadges.includes(name))return;if((badge.rebirth||0)>(g.data.rebirthCount||0)){this.callout('REQUIRES REBIRTH '+badge.rebirth);return}if(g.data.cash<cost){this.callout('NOT ENOUGH CASH');return}g.data.cash-=cost;g.data.ownedBadges.push(name);g.persist();this.openShop('badges')}
   buySkin(name){const g=this.game,required=window.SKIN_REBIRTH_REQUIREMENTS?.[name];if(required===undefined||!window.SKIN_CATALOG.includes(name)||g.data.ownedSkins.includes(name))return;if(required>(g.data.rebirthCount||0)){this.callout('REQUIRES REBIRTH '+required);return}if(g.data.cash<250){this.callout('NOT ENOUGH CASH');return}g.data.cash-=250;g.data.ownedSkins.push(name);g.persist();this.openShop('skins')}
@@ -147,31 +194,37 @@ class UIController {
   rebirth(){const req=this.game.rebirthRequirements();if(!this.game.rebirth()){this.callout(`REBIRTH ${req.level} NEEDS $${req.cash} AND BEST ROUND ${req.bestRound}`);this.openRebirth();return}this.openRebirth();this.callout('REBIRTH '+req.level+' COMPLETE • CASH MULTIPLIER ×'+this.game.cashMultiplier().toFixed(2))}
   openPractice(){
     const speedSetting=this.game.data.settings.qteSpeed;
-    this.openModal('<h2>QTE Practice</h2><p class="eyebrow">PRACTICE THE DODGE WINDOW</p><div class="slider-row"><label>Speed <b id="speedValue">'+speedSetting.toFixed(2)+'×</b></label><input id="speed" type="range" min="65" max="150" value="'+Math.round(speedSetting*100)+'"></div><div class="practice-grid" id="practiceGrid"></div><div class="practice-actions"><button id="endlessQTE" class="primary">ENDLESS GAUNTLET</button><small>Build a streak. Mistakes reset it; red checks must be ignored.</small></div>');
+    this.openModal('<h2>QTE Practice</h2><p class="eyebrow">PRACTICE THE DODGE WINDOW</p><div class="slider-row"><label>Speed <b id="speedValue">'+speedSetting.toFixed(2)+'×</b></label><input id="speed" type="range" min="65" max="150" value="'+Math.round(speedSetting*100)+'"></div><div class="practice-grid" id="practiceGrid"></div><div class="practice-actions"><button id="endlessQTE" class="primary">ENDLESS GAUNTLET</button><small>Selected checks repeat until ×. The gauntlet adds harder checks and decoys.</small></div>');
     const speed=document.getElementById('speed'),value=document.getElementById('speedValue');speed.oninput=()=>value.textContent=(speed.value/100).toFixed(2)+'×';
     const grid=document.getElementById('practiceGrid');['Timing Ring','Key Sequence','Dead Center','Color Matcher','Kahoot Blitz','Random Mix'].forEach(type=>{const b=document.createElement('button');b.textContent=type;b.onclick=()=>this.startPractice(type,speed.value/100);grid.appendChild(b)});
     document.getElementById('endlessQTE').onclick=()=>this.startEndlessPractice(speed.value/100)
   }
-  startPractice(type,speed){if(type==='Random Mix')type=this.pickDodgeType();this.openQTE(type,true,speed)}
+  startPractice(type,speed){
+    document.getElementById('modal').classList.add('hidden');
+    this.practiceRun={baseSpeed:speed,streak:0,timer:null,type:type==='Random Mix'?null:type,mode:'single'};
+    document.getElementById('qteRunExit').classList.remove('hidden');
+    this.runPracticeStep();
+    document.getElementById('qteRunExit').focus()
+  }
   startEndlessPractice(speed){
     document.getElementById('modal').classList.add('hidden');
-    this.practiceRun={baseSpeed:speed,streak:0,timer:null};
+    this.practiceRun={baseSpeed:speed,streak:0,timer:null,type:null,mode:'gauntlet'};
     document.getElementById('qteRunExit').classList.remove('hidden');
     this.runPracticeStep();
     document.getElementById('qteRunExit').focus()
   }
   runPracticeStep(){
     const run=this.practiceRun;if(!run)return;
-    const speed=run.baseSpeed*(1+Math.min(run.streak*.045,1.25)),fake=Math.random()<Math.min(.35,.1+run.streak*.015),type=this.pickDodgeType();
+    const speed=run.baseSpeed*(run.mode==='gauntlet'?1+Math.min(run.streak*.045,1.25):1),fake=run.mode==='gauntlet'&&Math.random()<Math.min(.35,.1+run.streak*.015),type=run.type||this.pickDodgeType();
     this.openQTE(type,true,speed,(success,reason)=>{
       if(this.practiceRun!==run)return;
       const cleared=fake?reason==='timeout':success,qte=document.getElementById('qte'),result=document.getElementById('qteResult'),hint=document.getElementById('qteHint');
       qte.classList.remove('fake-check','practice-success','practice-fail');
       document.getElementById('qteFakeCountdown').classList.add('hidden');
       if(cleared){
-        run.streak++;qte.classList.add('practice-success');result.textContent=fake?'GOOD READ • STREAK '+run.streak:'CLEAN • STREAK '+run.streak;hint.textContent='STREAK '+run.streak;
+        run.streak++;qte.classList.add('practice-success');result.textContent=fake?'GOOD READ • STREAK '+run.streak:'CLEAN • STREAK '+run.streak;hint.textContent=run.mode==='gauntlet'?'STREAK '+run.streak:'REPEAT UNTIL ×';
       }else{
-        run.streak=0;qte.classList.add('practice-fail');result.textContent='STREAK RESET • RESTARTING';hint.textContent='STREAK 0';
+        run.streak=0;qte.classList.add('practice-fail');result.textContent=run.mode==='gauntlet'?'STREAK RESET • RESTARTING':'MISSED • TRY AGAIN';hint.textContent=run.mode==='gauntlet'?'STREAK 0':'REPEAT UNTIL ×';
       }
       run.timer=setTimeout(()=>{if(this.practiceRun===run){qte.classList.remove('practice-success','practice-fail');this.runPracticeStep()}},cleared?320:550)
     },{fake});
@@ -193,11 +246,12 @@ class UIController {
     fakeCountdown.classList.toggle('hidden',!fake);document.getElementById('qteTitle').textContent=title;document.getElementById('qteHint').textContent=practice?'PRACTICE':'DODGE';
     let start=performance.now(),duration=2200/speed,resolved=false,attempted=false,keyHandler=null,ringCenter=0,ringHalfWidth=14,ringRiskWidth=18,ringTurns=1.5,ringDirection=1,deadCenterPosition=elapsed=>50+44*Math.sin(elapsed/duration*Math.PI*4);
     const rules=document.getElementById('qteRules'),result=document.getElementById('qteResult');result.textContent='';clearTimeout(this.qteHideTimer);
-    rules.textContent=title==='Timing Ring'||title==='Dead Center'?'GOLD = SAFE DODGE  ·  GRAY = 50/50 DODGE OR HIT  ·  OUTSIDE = HIT  ·  NO ATTEMPT = DOUBLE DAMAGE':'Correct input = dodge  ·  Wrong input = hit  ·  No attempt before timeout = double damage';
+    rules.textContent=title==='Timing Ring'||title==='Dead Center'?'GOLD = SAFE DODGE  ·  GRAY = 75% DODGE / 25% HIT  ·  OUTSIDE = HIT  ·  NO ATTEMPT = DOUBLE DAMAGE':'Correct input = dodge  ·  Wrong input = hit  ·  No attempt before timeout = double damage';
     const finish=(success,reason='wrong')=>{
       if(resolved)return;
       resolved=true;clearInterval(tick);if(keyHandler)window.removeEventListener('keydown',keyHandler);el.onclick=null;this.cancelActiveQTE=null;
-      result.textContent=fake?(reason==='timeout'?'CHECK EXPIRED':success?'CHECK COMPLETE':'CHECK MISSED'):practice?(success?'CLEAN DODGE':'MISS'):success?'DODGED • NO DAMAGE':reason==='timeout'?'TIME RAN OUT • DOUBLE DAMAGE':reason==='risk'?'GRAY ZONE • HIT':'MISSED • HIT';
+      if(success&&!fake&&!practice){el.classList.add('hidden');result.textContent='';callback?.(success,reason);return}
+      result.textContent=fake?(reason==='timeout'?'CHECK EXPIRED':success?'CHECK COMPLETE':'CHECK MISSED'):practice?(success?'CLEAN DODGE':'MISS'):reason==='timeout'?'TIME RAN OUT • DOUBLE DAMAGE':reason==='risk'?'GRAY ZONE • HIT':'MISSED • HIT';
       this.qteHideTimer=setTimeout(()=>el.classList.add('hidden'),650);
       if(practice&&!callback)this.callout(success?'CLEAN DODGE':'MISS • '+(reason==='timeout'?'TIMEOUT':'TRY AGAIN'));else callback?.(success,reason)
     };
@@ -206,7 +260,7 @@ class UIController {
       content.innerHTML='<div class="ring"><i class="ring-zone"></i><i class="ring-needle" id="ringNeedle"></i><span class="ring-center">STOP</span></div>';
       const zone=content.querySelector('.ring-zone'),begin=((ringCenter-ringHalfWidth-ringRiskWidth)%360+360)%360;
       zone.style.background=`conic-gradient(from ${begin}deg, var(--risk) 0deg ${ringRiskWidth}deg, var(--safe) ${ringRiskWidth}deg ${ringRiskWidth+ringHalfWidth*2}deg, var(--risk) ${ringRiskWidth+ringHalfWidth*2}deg ${ringRiskWidth*2+ringHalfWidth*2}deg, transparent ${ringRiskWidth*2+ringHalfWidth*2}deg 360deg)`;
-      el.onclick=e=>{if(!e.target.closest('.ring'))return;const elapsed=performance.now()-start,angle=(ringDirection*elapsed/duration*360*ringTurns)%360,distance=Math.abs(((angle-ringCenter+540)%360)-180);if(distance<=ringHalfWidth)finish(true);else if(distance<=ringHalfWidth+ringRiskWidth)finish(Math.random()<.5,'risk');else finish(false,'wrong')}
+      el.onclick=e=>{if(!e.target.closest('.ring'))return;const elapsed=performance.now()-start,angle=(ringDirection*elapsed/duration*360*ringTurns)%360,distance=Math.abs(((angle-ringCenter+540)%360)-180);if(distance<=ringHalfWidth)finish(true);else if(distance<=ringHalfWidth+ringRiskWidth)finish(Math.random()<.75,'risk');else finish(false,'wrong')}
     }else if(title==='Key Sequence'){
       duration=(fake?2200:3000)/speed;const keys=['W','A','S','D'],seq=Array.from({length:(fake?2:3)+Math.floor(Math.random()*2)},()=>keys[Math.floor(Math.random()*keys.length)]);
       content.innerHTML='<div class="sequence">'+seq.join('  ')+'</div>';let idx=0;
@@ -214,7 +268,7 @@ class UIController {
     }else if(title==='Dead Center'){
       duration=(fake?2400:3600)/speed;const cycles=1.25+Math.random()*.5,offset=Math.random()<.5?Math.PI/2:-Math.PI/2;deadCenterPosition=elapsed=>50+44*Math.sin(elapsed/duration*Math.PI*2*cycles+offset);
       content.innerHTML='<div class="dead-center-lane"><i class="dead-center-risk"></i><i class="dead-center-target"></i><i class="dead-center-marker" id="deadCenterMarker"></i></div><p class="sequence">STOP THE MARKER IN THE GOLD</p>';
-      el.onclick=e=>{if(!e.target.closest('.dead-center-lane'))return;const distance=Math.abs(deadCenterPosition(performance.now()-start)-50),safeWindow=fake?16:12,riskWindow=17;if(distance<=safeWindow)finish(true);else if(distance<=riskWindow)finish(Math.random()<.5,'risk');else finish(false,'wrong')}
+      el.onclick=e=>{if(!e.target.closest('.dead-center-lane'))return;const distance=Math.abs(deadCenterPosition(performance.now()-start)-50),safeWindow=fake?16:12,riskWindow=17;if(distance<=safeWindow)finish(true);else if(distance<=riskWindow)finish(Math.random()<.75,'risk');else finish(false,'wrong')}
     }else if(title==='Color Matcher'){
       duration=(fake?1700:2200)/speed;const colors=['#c9352b','#66aee8','#d6ad58','#70a66c'],names=['RED','BLUE','GOLD','GREEN'],idx=Math.floor(Math.random()*4);
       content.innerHTML='<p class="sequence">HIT '+names[idx]+'</p><div class="color-grid"></div>';const grid=content.querySelector('.color-grid');
@@ -238,7 +292,7 @@ class UIController {
   }
   startDodgeQTE(callback,skillLv=0){const speed=this.game.data.settings.qteSpeed*Math.max(.82,1.0-skillLv*.06);this.openQTE(this.pickDodgeType(),false,speed,callback)}
   showRoundReward(clearedRound){const g=this.game;let choices='<button onclick="ui.pickRoundReward(\'heal\')"><b>Field Dressing</b><span>Restore 2 HP</span></button><button onclick="ui.pickRoundReward(\'hp\')"><b>Iron Heart</b><span>+1 maximum HP</span></button><button onclick="ui.pickRoundReward(\'cash\')"><b>Syndicate Cache</b><span>+$75 cash</span></button><button onclick="ui.pickRoundReward(\'saw\')"><b>Tuned Saw</b><span>Saw upgrades by 1 level</span></button>';for(const [key,upgrade] of Object.entries(this.roundUpgradeCatalog)){const count=g.data.roundUpgradeStock?.[key]||0;if(count&&(upgrade.rebirth||0)<=(g.data.rebirthCount||0))choices+=`<button onclick="ui.pickRoundReward('stock:${key}')"><b>${upgrade.name} · x${count}</b><span>${upgrade.description}</span></button>`}this.openModal('<h2>Choose a Reward</h2><p class="eyebrow">ROUND '+clearedRound+' CLEAR</p><div class="reward-grid">'+choices+'</div>')}
-  pickRoundReward(reward){document.getElementById('modal').classList.add('hidden');if(reward.startsWith('stock:')){const key=reward.slice(6),g=this.game,upgrade=this.roundUpgradeCatalog[key];if(!upgrade||!(g.data.roundUpgradeStock?.[key]>0))return;if((upgrade.rebirth||0)>(g.data.rebirthCount||0)){this.callout('REQUIRES REBIRTH '+upgrade.rebirth);this.showRoundReward(g.round);return}g.data.roundUpgradeStock[key]--;reward={frame:'hp',fieldKit:'heal3',cache:'cash150',tuning:'saw',barrel:'barrel',guard:'guard',xray:'xray',silencer:'silencer',reflex:'reflex'}[key]}this.game.advanceRound(reward)}
+  pickRoundReward(reward){document.getElementById('modal').classList.add('hidden');if(reward.startsWith('stock:')){const key=reward.slice(6),g=this.game,upgrade=this.roundUpgradeCatalog[key];if(!upgrade||!(g.data.roundUpgradeStock?.[key]>0))return;if((upgrade.rebirth||0)>(g.data.rebirthCount||0)){this.callout('REQUIRES REBIRTH '+upgrade.rebirth);this.showRoundReward(g.round);return}g.data.roundUpgradeStock[key]--;this.game.advanceRound({roundUpgrade:key})}else this.game.advanceRound(reward)}
   showEnd(win,receipt){const el=document.getElementById('endScreen');el.classList.remove('hidden');el.classList.add('active');document.getElementById('pauseButton').classList.add('hidden');document.getElementById('pauseOverlay').classList.add('hidden');document.getElementById('turnPanel').classList.add('hidden');document.getElementById('endKicker').textContent=win?'RUN COMPLETE':'MATCH LOST';document.getElementById('endTitle').textContent=win?'VICTORY':'DEATH';const box=document.getElementById('receipt');box.innerHTML=(receipt||[]).map(r=>'<div class="receipt-row"><span>'+r.label+'</span><strong>'+ (r.value<0?'−':'+')+'$'+Math.abs(r.value)+'</strong></div>').join('')+'<div class="receipt-row"><span>CASH ON HAND</span><strong>$'+this.game.data.cash+'</strong></div>'}
 }
 window.ui=new UIController();
