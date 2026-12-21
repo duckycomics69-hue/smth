@@ -14,7 +14,7 @@ class GameEngine {
   clearScheduledTasks(){for(const task of this.scheduledTasks)if(task.handle!==null)clearTimeout(task.handle);this.scheduledTasks.clear()}
   beginPlayerTurn(){this.aiTurnPending=false;for(const [name,turns] of Object.entries(this.itemCooldowns)){if(turns<=1)delete this.itemCooldowns[name];else this.itemCooldowns[name]=turns-1}this.phase='PLAYER_ITEMS_AND_GUN_CHOICE';this.gunPicked=false}
   cashMultiplier(){return 1+(this.data.rebirthCount||0)*.15}
-  rebirthRequirements(){const level=(this.data.rebirthCount||0)+1;return{level,cash:500*level,bestRound:20+(level-1)*5}}
+  rebirthRequirements(){const level=(this.data.rebirthCount||0)+1;return{level,cash:500*level,bestRound:10*level}}
   canRebirth(){const req=this.rebirthRequirements();return(this.data.stats.bestRound||0)>=req.bestRound&&this.data.cash>=req.cash}
   rebirth(){if(!this.canRebirth())return false;this.data.rebirthCount=this.rebirthRequirements().level;this.data.rt=(this.data.rt||0)+1;this.data.cash=0;this.persist();return true}
   addCash(n,label){const bonus=label==='Round Clear'?1+(this.data.skill.bonus||0)*.1:1;n=Math.max(0,Math.round(n*(this.mode==='hardcore'?2:1)*this.cashMultiplier()*(1+this.data.skill.cash*.1)*bonus));this.data.cash+=n;this.data.stats.totalCashEarned=(this.data.stats.totalCashEarned||0)+n;this.receipt.push({label,value:n});this.persist()}

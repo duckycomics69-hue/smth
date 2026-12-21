@@ -22,7 +22,7 @@ The Saw shrinks the player's shotgun until the next shot; at level 1, only one S
 
 QTE Practice repeats the selected check type (or a new random type in Random Mix) until you press ×. The Endless Gauntlet adds harder checks and decoys: correct checks and ignored decoys build a streak, while a mistake resets it. Check speed and decoy frequency rise with the streak. Opponents unlock as rounds progress and become more tactical; their chamber-reading and healing abilities no longer dominate the opening rounds. Defeats show the end screen with retry, safe room, and main-menu options.
 
-Rebirth is available from the main menu, Safe Room, or Black Market. Each level requires a lifetime best round (20, then +5 per level) and increasing cash ($500 × the next level); rebirth resets cash but keeps your best round and collection, and permanently adds 15% to cash payouts per level. Higher rebirth levels unlock selected items, badges, skins, and round upgrades; their requirements are shown in the shop.
+Rebirth is available from the main menu, Safe Room, or Black Market. Each level requires a lifetime best round of 10 times the next level (rounds 10, 20, 30, and so on) and increasing cash ($500 × the next level); rebirth resets cash but keeps your best round and collection, and permanently adds 15% to cash payouts per level. Higher rebirth levels unlock selected items, badges, skins, and round upgrades; their requirements are shown in the shop.
 
 ## Credits
 
