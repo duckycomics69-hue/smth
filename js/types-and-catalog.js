@@ -13,13 +13,14 @@ window.ITEM_CATALOG={
  ChronoCoin:{level:1,rebirth:3,description:'Rewind a fatal or self-Live turn.',detail:'Lv.5: bonus turn · Lv.10: once-per-run heavy rewind · Lv.20: two rewinds'}
 };
 window.BADGE_CATALOG={
- LuckyBrass:{description:'Lucky rounds deal +1 damage while the Saw is active.'},BountyStamp:{description:'Live hits award an extra $10 bounty.'},
- ChamberLedger:{description:'Shell counts and round payouts are revealed clearly.'},SalvagePass:{description:'Items remain for 1 extra use each round.'},Meth:{description:'Slows incoming dodge timing by 50%.'},TinShield:{description:'+1 max HP and block 1 self-Live hit per match.'},
- PhantomReflex:{description:'Rebirth dodge perk: gain a larger opening on incoming Live shots.'},BloodBaron:{description:'Every Live hit restores 1 HP.'},SyndicateVIP:{description:'Round-clear rewards are increased by 25%.'},
- DeadeyeCrest:{description:'AI cannot evade your Live shots.'},GoldenChamber:{description:'Blank and Live shell payouts receive a 50% boost.'}
+ LuckyBrass:{rebirth:0,description:'Lucky rounds deal +1 damage while the Saw is active.'},BountyStamp:{rebirth:0,description:'Live hits award an extra $10 bounty.'},
+ ChamberLedger:{rebirth:0,description:'Shell counts and round payouts are revealed clearly.'},SalvagePass:{rebirth:1,description:'Items remain for 1 extra use each round.'},Meth:{rebirth:1,description:'Slows incoming dodge timing by 50%.'},TinShield:{rebirth:0,description:'+1 max HP and block 1 self-Live hit per match.'},
+ PhantomReflex:{rebirth:1,description:'Rebirth dodge perk: gain a larger opening on incoming Live shots.'},BloodBaron:{rebirth:2,description:'Every Live hit restores 1 HP.'},SyndicateVIP:{rebirth:2,description:'Round-clear rewards are increased by 25%.'},
+ DeadeyeCrest:{rebirth:3,description:'AI cannot evade your Live shots.'},GoldenChamber:{rebirth:3,description:'Blank and Live shell payouts receive a 50% boost.'}
 };
 window.BADGES=Object.fromEntries(Object.entries(window.BADGE_CATALOG).map(([k,v])=>[k,v.description===undefined?k:k]));
 window.SKIN_CATALOG=['Rust Iron','Matte Obsidian','Crimson Lacquer','Gilded Barrel','Neon Syndicate','Ivory Vice','Void Chrome','Copper Jack'];
+window.SKIN_REBIRTH_REQUIREMENTS={'Rust Iron':0,'Matte Obsidian':0,'Crimson Lacquer':1,'Gilded Barrel':1,'Neon Syndicate':2,'Ivory Vice':2,'Void Chrome':3,'Copper Jack':3};
 window.AI_ARCHETYPES=[
  {name:'The House',passive:'Balanced aim and health.',dodge:.05},
  {name:'The Broker',passive:'Reads the chamber and keeps blank turns.',dodge:.1,readsShell:true},

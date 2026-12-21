@@ -46,6 +46,7 @@
         <button class="primary" data-action="play">Play</button>
         <button data-action="stats">Career stats</button>
         <button data-action="skill">Skill tree</button>
+        <button data-action="rebirth">Rebirth</button>
         <button data-action="practice">QTE practice</button>
         <button data-action="safe">Safe room</button>
         <button data-action="settings">Settings</button>
@@ -76,22 +77,12 @@
   <div id="itemTooltip" class="item-tooltip hidden" role="tooltip"></div>
   <aside id="actionCallout" class="action-callout hidden"></aside>
 
-  <section id="predictionOverlay" class="prediction-overlay hidden" role="alertdialog" aria-labelledby="predictionTitle">
-    <div class="prediction-card">
-      <p class="eyebrow">WARNING · AI PREDICTING YOU</p>
-      <h2 id="predictionTitle">SKILL CHECK</h2>
-      <p id="predictionRule" class="prediction-rule">Responding costs 1 HP. Ignore this check to face the real dodge check.</p>
-      <div id="predictionContent" class="prediction-content"></div>
-      <div id="predictionCountdown" class="prediction-countdown" aria-live="off">00:01.200</div>
-      <div class="prediction-timer"><i id="predictionTimerFill"></i></div>
-      <small>RED CHECK · RESPOND = −1 HP · IGNORE TO DODGE</small>
-    </div>
-  </section>
-
   <section id="qte" class="qte hidden" aria-live="assertive">
     <div class="qte-box">
+      <button id="qteRunExit" class="qte-run-exit hidden" type="button" aria-label="Exit endless QTE practice">×</button>
       <p id="qteTitle">DODGE</p>
       <p id="qteRules" class="qte-rules"></p>
+      <div id="qteFakeCountdown" class="fake-countdown hidden" aria-hidden="true"></div>
       <div id="qteContent"></div>
       <p id="qteResult" class="qte-result" aria-live="polite"></p>
       <div class="qte-foot"><span id="qteHint">ACT FAST</span><b id="qteTimer">1.00</b></div>
