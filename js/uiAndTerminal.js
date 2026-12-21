@@ -34,19 +34,49 @@ class UIController {
       {key:'reflex',name:'Reflex Tonic',effect:'reflex'},
       {key:'bounty',name:'House Cut',effect:'bounty'}
     ];
-    const rebirthByFamily={frame:0,fieldKit:0,cache:0,tuning:1,barrel:1,guard:1,xray:2,silencer:2,reflex:3,bounty:0};
-    for(const family of families){
+    const rebirthByFamily={frame:0,fieldKit:0,cache:0,tuning:1,barrel:1,guard:1,xray:2,silencer:2,reflex:3,bounty:0},roman=['I','II','III'];
+    const describe=(effect,value)=>({
+      maxHp:`gain ${value} maximum HP`,
+      heal:`restore ${value} HP`,
+      cash:`gain $${value}`,
+      saw:`gain ${value} Saw level${value===1?'':'s'}`,
+      damage:`add ${value} damage to your next live hit`,
+      guard:`block ${value} incoming live hit${value===1?'':'s'}`,
+      xray:`reveal the next ${value} shell${value===1?'':'s'}`,
+      silencer:`prevent dealer dodges for ${value} live shot${value===1?'':'s'}`,
+      reflex:`gain ${value} dodge bonus${value===1?'':'es'}`,
+      bounty:`add $${value} to your next round-clear payout`
+    })[effect];
+    const effectValue=(effect,rank)=>effect==='cash'?75*rank:effect==='bounty'?50*rank:rank;
+    const buckets=families.map(()=>[]);
+    for(let first=0;first<families.length;first++){
+      for(let second=first+1;second<families.length;second++){
+        let variant=0;
+        for(let firstRank=1;firstRank<=3;firstRank++){
+          for(let secondRank=1;secondRank<=3;secondRank++){
+            const pair={
+              effects:[
+                {effect:families[first].effect,value:effectValue(families[first].effect,firstRank)},
+                {effect:families[second].effect,value:effectValue(families[second].effect,secondRank)}
+              ],
+              first,second,firstRank,secondRank
+            };
+            buckets[variant++%2===0?first:second].push(pair)
+          }
+        }
+      }
+    }
+    for(let familyIndex=0;familyIndex<families.length;familyIndex++){
+      const family=families[familyIndex];
       for(let tier=1;tier<=29;tier++){
-        const key=`${family.key}_${String(tier).padStart(2,'0')}`;let amount=1+Math.floor((tier-1)/10);const rebirth=Math.min(3,rebirthByFamily[family.key]+Math.floor((tier-1)/15));
-        if(family.effect==='heal'&&amount===1)amount=2;
-        const value=['cash','bounty'].includes(family.effect)?(family.effect==='cash'?75:50)*amount:amount;
+        const key=`${family.key}_${String(tier).padStart(2,'0')}`,pair=buckets[familyIndex][tier-1],firstFamily=families[pair.first],secondFamily=families[pair.second],effects=pair.effects;
+        const effectRebirth=Math.max(rebirthByFamily[firstFamily.key],rebirthByFamily[secondFamily.key]),globalIndex=familyIndex*29+tier-1;
         this.roundUpgradeCatalog[key]={
-          name:`${family.name} · Mk ${String(tier).padStart(2,'0')}`,
-          description:`At the next round break: ${family.effect==='maxHp'?`gain ${value} maximum HP`:family.effect==='heal'?`restore ${value} HP`:family.effect==='cash'?`gain $${value}`:family.effect==='saw'?`gain ${value} Saw level${value===1?'':'s'}`:family.effect==='damage'?`add ${value} damage to your next live hit`:family.effect==='guard'?`block ${value} incoming live hit${value===1?'':'s'}`:family.effect==='xray'?`reveal the next ${value} shell${value===1?'':'s'}`:family.effect==='silencer'?`prevent dealer dodges for ${value} live shot${value===1?'':'s'}`:family.effect==='reflex'?`gain ${value} dodge bonus${value===1?'':'es'}`:`add $${value} to your next round-clear payout`}.`,
-          cost:125+Math.floor(tier/3)*40,
-          rebirth:Math.max(rebirth,Math.min(3,Math.floor((tier-1)/10))),
-          effect:family.effect,
-          value
+          name:`${firstFamily.name} ${roman[pair.firstRank-1]} / ${secondFamily.name} ${roman[pair.secondRank-1]}`,
+          description:`Next round: ${describe(effects[0].effect,effects[0].value)}; ${describe(effects[1].effect,effects[1].value)}.`,
+          cost:150+Math.floor(globalIndex/18)*20,
+          rebirth:Math.max(effectRebirth,Math.min(3,Math.floor(globalIndex/97))),
+          effects
         }
       }
     }
@@ -142,7 +172,7 @@ class UIController {
     }
     if(section==='round'){
       const discovered=new Set((g.data.roundUpgradeUnlocked||[]).filter(key=>typeof key==='string')),baseKeys=['frame','fieldKit','cache','tuning','barrel','guard','xray','silencer','reflex','bounty'],visible=Object.entries(this.roundUpgradeCatalog).filter(([key])=>baseKeys.includes(key)||discovered.has(key)),unknown=Object.keys(this.roundUpgradeCatalog).length-visible.length,eligibleUnknown=Object.entries(this.roundUpgradeCatalog).filter(([key,upgrade])=>!baseKeys.includes(key)&&!discovered.has(key)&&(upgrade.rebirth||0)<=rebirths).length;
-      html+=`<p class="item-description">Buy an upgrade once to add it to your round-clear reward choices. The catalog contains ${Object.keys(this.roundUpgradeCatalog).length} upgrades; ${visible.length} blueprints are known and ${unknown} remain undiscovered.</p><div class="upgrade-intel"><b>SEALED SUPPLY INTEL</b><span>Pay $250 to uncover three random upgrade blueprints. Each blueprint can then be stocked below.</span><button ${eligibleUnknown===0||g.data.cash<250?'disabled':''} onclick="ui.revealRoundUpgradeIntel()">OPEN INTEL CACHE · $250</button></div><div class="shop-grid">`;
+      html+=`<p class="item-description">Buy an upgrade once to add it to your round-clear reward choices. The catalog contains ${Object.keys(this.roundUpgradeCatalog).length} distinct upgrades; ${visible.length} blueprints are known and ${unknown} remain undiscovered.</p><div class="upgrade-intel"><b>SEALED SUPPLY INTEL</b><span>Pay $250 to uncover three random upgrade blueprints. Each blueprint can then be stocked below.</span><button ${eligibleUnknown===0||g.data.cash<250?'disabled':''} onclick="ui.revealRoundUpgradeIntel()">OPEN INTEL CACHE · $250</button></div><div class="shop-grid">`;
       for(const [key,upgrade] of visible){
         const stock=g.data.roundUpgradeStock?.[key]||0,required=upgrade.rebirth||0,unlocked=required<=rebirths;
         html+=`<div class="shop-item"><b>${upgrade.name}</b><p class="item-description">${upgrade.description}</p><small class="unlock-status">${unlocked?'AVAILABLE':'REBIRTH '+required+' REQUIRED'}</small><p>IN STOCK: ${stock}</p><button ${!unlocked||g.data.cash<upgrade.cost?'disabled':''} onclick="ui.buyRoundUpgrade('${key}')">${unlocked?'Buy':'Locked'} · $${upgrade.cost}</button></div>`

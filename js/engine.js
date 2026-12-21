@@ -89,7 +89,7 @@ class GameEngine {
     const target=this.chooseAiTarget(live);this.pendingAiTarget=target;this.aiAction=target==='player'?'POINTS AT YOU':'AIMS AT THEMSELVES';window.ui?.refresh();
     const predicts=knowsShell&&live&&target==='player'&&!this.cuffedPlayer&&Math.random()<.25;
     if(predicts){this.aiAction='POINTS AT YOU';window.ui?.refresh()}
-    this.schedule(()=>{if(turn!==this.turnVersion)return;if(predicts){this.pendingAiTarget=target;this.predictionUsedForChamber=true;this.predictionActive=true;const duration=window.ui?.showPrediction()||1200;this.predictionTimer=this.schedule(()=>this.resolveAiPrediction(false,turn),duration)}else this.aiFire(turn)},predicts?1000+Math.random()*9000:900)
+    this.schedule(()=>{if(turn!==this.turnVersion)return;if(predicts){this.pendingAiTarget=target;this.predictionUsedForChamber=true;this.predictionActive=true;const duration=window.ui?.showPrediction()||1200;this.predictionTimer=this.schedule(()=>this.resolveAiPrediction(false,turn),duration)}else this.aiFire(turn)},predicts?1000+Math.random()*2000:900)
   }
   triggerAiPrediction(){if(!this.predictionActive)return;window.ui?.animateScene('player-dodge');window.ui?.animateScene('ai-dodge');this.resolveAiPrediction(true,this.turnVersion)}
   resolveAiPrediction(triggered,turn){if(!this.predictionActive||turn!==this.turnVersion)return;this.predictionActive=false;this.clearScheduledTask(this.predictionTimer);this.predictionTimer=null;window.ui?.closePrediction();if(triggered){this.playerHp=Math.max(0,this.playerHp-1);window.ui?.callout('AI PREDICTED YOU • DECOY COST 1 HP');window.ui?.refresh();if(this.playerHp<=0){this.endRound();return}}else window.ui?.callout('DECOY IGNORED • REAL DODGE NEXT');this.schedule(()=>{if(turn===this.turnVersion)this.aiFire(turn,true)},350)}
@@ -104,7 +104,8 @@ class GameEngine {
   aiFire(turn=this.turnVersion,predictionFollowup=false){
     if(turn!==this.turnVersion||this.phase!=='AI_TURN_START')return;this.aiTurnPending=false;if(this.shells.length===0){this.loadChamber();this.phase='AI_TURN_START';window.ui?.refresh();this.schedule(()=>{if(turn===this.turnVersion)this.aiTurn()},700);return}this.phase='AI_FIRING';this.aiGun=true;this.gunPicked=true;const live=!!this.shells[0];const target=this.pendingAiTarget||this.chooseAiTarget(live);this.pendingAiTarget=null;const item=this.useAiItem(live,target,predictionFollowup);this.shells.shift();this.aiRead=null;this.ejectShell(live,innerWidth*.5,innerHeight*.66);this.aiAction=(item?'USES '+item.toUpperCase()+' • ':'')+(live?target==='self'?'LIVE • GAMBLING ON SELF':'LIVE • AIMING AT YOU':target==='self'?'BLANK • TAKING AN EXTRA TURN':'BLANK • AIMING AT YOU');window.ui?.refresh();sound?.clack();
     this.aiAction='SHOT FIRED • WAIT FOR IT';window.ui?.refresh();
-    this.schedule(()=>{if(turn!==this.turnVersion)return;if(live&&target==='player'&&!this.cuffedPlayer)this.startIncomingDodge(live,target,turn);else this.resolveAiShot(live,false,target,turn)},1000+Math.random()*9000)
+    const outcomeDelay=live&&target==='player'&&!predictionFollowup?1000+Math.random()*2000:650;
+    this.schedule(()=>{if(turn!==this.turnVersion)return;if(live&&target==='player'&&!this.cuffedPlayer)this.startIncomingDodge(live,target,turn);else this.resolveAiShot(live,false,target,turn)},outcomeDelay)
   }
   startIncomingDodge(live,target='player',turn=this.turnVersion){
     this.phase='QTE_OR_RESOLUTION';this.qteOpen=true;const qteLevel=this.data.skill.qte+(this.nextDodgeBonus||0);this.nextDodgeBonus=0;window.ui?.startDodgeQTE((success,reason)=>{if(turn===this.turnVersion)this.resolveAiShot(live,success,target,turn,reason)},qteLevel)
@@ -126,17 +127,20 @@ class GameEngine {
     if(reward&&typeof reward==='object'&&reward.roundUpgrade){
       const upgrade=window.ui?.roundUpgradeCatalog[reward.roundUpgrade];
       if(!upgrade)return;
-      const value=upgrade.value||1;
-      if(upgrade.effect==='maxHp'){this.playerMax+=value;this.playerHp=Math.min(this.playerMax,this.playerHp+value)}
-      if(upgrade.effect==='heal')this.playerHp=Math.min(this.playerMax,this.playerHp+value);
-      if(upgrade.effect==='cash')this.addCash(value,upgrade.name);
-      if(upgrade.effect==='saw')this.data.itemLevels.Saw=(this.data.itemLevels.Saw||1)+value;
-      if(upgrade.effect==='damage')this.nextShotBonus=(this.nextShotBonus||0)+value;
-      if(upgrade.effect==='guard')this.blockHits=(this.blockHits||0)+value;
-      if(upgrade.effect==='xray')this.revealNextCount=(this.revealNextCount||0)+value;
-      if(upgrade.effect==='silencer')this.suppressDodgeShots=(this.suppressDodgeShots||0)+value;
-      if(upgrade.effect==='reflex')this.nextDodgeBonus=(this.nextDodgeBonus||0)+value;
-      if(upgrade.effect==='bounty')this.roundClearBonus=(this.roundClearBonus||0)+value;
+      const effects=upgrade.effects||[{effect:upgrade.effect,value:upgrade.value||1}];
+      for(const effect of effects){
+        const value=effect.value||1;
+        if(effect.effect==='maxHp'){this.playerMax+=value;this.playerHp=Math.min(this.playerMax,this.playerHp+value)}
+        if(effect.effect==='heal')this.playerHp=Math.min(this.playerMax,this.playerHp+value);
+        if(effect.effect==='cash')this.addCash(value,upgrade.name);
+        if(effect.effect==='saw')this.data.itemLevels.Saw=(this.data.itemLevels.Saw||1)+value;
+        if(effect.effect==='damage')this.nextShotBonus=(this.nextShotBonus||0)+value;
+        if(effect.effect==='guard')this.blockHits=(this.blockHits||0)+value;
+        if(effect.effect==='xray')this.revealNextCount=(this.revealNextCount||0)+value;
+        if(effect.effect==='silencer')this.suppressDodgeShots=(this.suppressDodgeShots||0)+value;
+        if(effect.effect==='reflex')this.nextDodgeBonus=(this.nextDodgeBonus||0)+value;
+        if(effect.effect==='bounty')this.roundClearBonus=(this.roundClearBonus||0)+value;
+      }
     }
     if(reward==='hp')this.playerMax++;
     if(reward==='heal')this.playerHp=Math.min(this.playerMax+1,this.playerHp+2);
