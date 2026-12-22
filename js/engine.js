@@ -23,20 +23,22 @@ class GameEngine {
   remainingShells(){return this.shells.reduce((counts,live)=>{counts[live?'live':'blank']++;return counts},{live:0,blank:0})}
   addRoundItems(inventory,pool,amount=2){const count=Math.min(amount,Math.max(0,6-inventory.length)),choices=(pool||[]).filter(name=>(window.ITEM_CATALOG?.[name]?.rebirth||0)<=(this.data.rebirthCount||0));const eligible=choices.length?choices:['Beer'];for(let i=0;i<count;i++)inventory.push(eligible[Math.floor(Math.random()*eligible.length)]);return count}
   ejectShell(live,x,y){const now=Date.now();this.ejected=this.ejected.filter(shell=>now-shell.createdAt<900);this.ejected.push({live,x,y,createdAt:now,vx:(Math.random()-.5)*.11,vy:-.12-Math.random()*.06})}
-  chooseOpponent(){const archetypes=(window.AI_ARCHETYPES||[]).filter(opponent=>(opponent.minRound||1)<=this.round),eligible=archetypes.length?archetypes:[{name:'The House',passive:'Balanced aim and health.',dodge:.05}];this.aiProfile=eligible[Math.floor(Math.random()*eligible.length)];this.aiName=this.aiProfile.name;this.aiPassive=this.aiProfile.passive;this.aiRead=null;this.aiSkill=Math.min(.85,.2+(this.round-1)*.07)}
+  chooseOpponent(){const archetypes=(window.AI_ARCHETYPES||[]).filter(opponent=>(opponent.minRound||1)<=this.round),eligible=archetypes.length?archetypes:[{name:'The Rookie',passive:'Unsteady aim; no special tricks.',dodge:.01}];this.aiProfile=eligible[Math.floor(Math.random()*eligible.length)];this.aiName=this.aiProfile.name;this.aiPassive=this.aiProfile.passive;this.aiRead=null;this.aiSkill=Math.min(.85,.05+(this.round-1)*.045)}
+  opponentDodgeChance(){return Math.max(.03,Math.min(.3,(this.aiProfile?.dodge||0)+Math.min(.18,Math.max(0,this.round-1)*.012)))}
   chooseAiTarget(live){
-    if(this.aiRead!==null)return this.aiRead?'player':'self';
+    const knownTarget=this.aiRead===null?null:this.aiRead?'player':'self',knowledgeChance=Math.min(1,this.aiSkill+(this.aiProfile?.readsShell ? .25 : 0));
+    if(knownTarget&&Math.random()<knowledgeChance)return knownTarget;
     const counts=this.remainingShells();
-    if(this.shells.length===1)return live?'player':'self';
+    if(this.shells.length===1&&Math.random()<knowledgeChance)return live?'player':'self';
     const preferred=counts.blank>counts.live?'self':'player';
     if(this.aiProfile?.riskTolerance&&Math.random()<this.aiProfile.riskTolerance)return 'self';
-    if(Math.random()<Math.min(.9,.25+(this.round-1)*.07))return preferred;
+    if(Math.random()<Math.min(.85,.08+(this.round-1)*.035))return preferred;
     return Math.random()<.5?'self':'player';
   }
   startRun(){
     this.normalizeRebirthEquipment();this.clearScheduledTasks();this.paused=false;this.turnVersion++;this.round=1;this.data.stats.runs++;this.receipt=[];this.mode=this.data.mode;this.chooseOpponent();this.aiItems=['Saw','Cuffs','Beer'];this.aiSaw=0;this.aiBonusTurn=false;this.predictionUsedForChamber=false;this.predictionActive=false;this.pendingAiTarget=null;this.aiHasLensIntel=false;this.itemCooldowns={};this.nextShotBonus=0;this.blockNextHit=false;this.blockHits=0;this.revealNextShell=false;this.revealNextCount=0;this.suppressNextDodge=false;this.suppressDodgeShots=0;this.nextDodgeBonus=0;this.roundClearBonus=0;this.aiHealingUsedThisRound=false;this.aiTurnPending=false;this.data.stats.bestRound=Math.max(this.data.stats.bestRound||0,1);
     this.playerMax=6+this.data.skill.hp;this.playerHp=this.mode==='hardcore'?this.playerMax:this.playerMax;
-    this.aiMax=6+Math.floor((this.round-1)*1.2)+(this.aiProfile.hp||0);this.aiHp=this.aiMax;this.aiDodge=this.aiProfile.dodge||0;this.playerSaws=0;this.playerItems=[...(this.data.selectedItems||[])].filter(name=>(window.ITEM_CATALOG?.[name]?.rebirth||0)<=(this.data.rebirthCount||0)).slice(0,6);this.ejected=[];this.tinUsed=false;
+    this.aiMax=4+Math.floor((this.round-1)*.8)+(this.aiProfile.hp||0);this.aiHp=this.aiMax;this.aiDodge=this.opponentDodgeChance();this.playerSaws=0;this.playerItems=[...(this.data.selectedItems||[])].filter(name=>(window.ITEM_CATALOG?.[name]?.rebirth||0)<=(this.data.rebirthCount||0)).slice(0,6);this.ejected=[];this.tinUsed=false;
     this.phase='PLAYER_ITEMS_AND_GUN_CHOICE';this.gunPicked=false;this.cuffedPlayer=false;this.aiCuffed=0;this.lock=false;this.loadChamber();this.beginPlayerTurn();this.persist();window.ui?.showGame()
   }
   stage(){return Math.min(3,Math.ceil(this.round/7))}
@@ -62,7 +64,7 @@ class GameEngine {
   }
   resolvePlayerShot(live,target){
     if(target==='ai'){
-      let dodge=live?this.aiDodge+Math.min(.18,(this.round-1)*.018)+(this.smoke?-.4:0)-(this.data.skill.precision||0)*.05:0;if(this.aiCuffed>0)dodge=0;dodge=Math.max(.03,Math.min(.3,dodge));let evade=live&&Math.random()<dodge;if(this.data.activeBadge==='DeadeyeCrest'||(live&&(this.suppressNextDodge||this.suppressDodgeShots>0)))evade=false;if(live&&this.suppressNextDodge)this.suppressNextDodge=false;if(live&&this.suppressDodgeShots>0)this.suppressDodgeShots--;
+      let dodge=live?this.opponentDodgeChance()+(this.smoke?-.4:0)-(this.data.skill.precision||0)*.05:0;if(this.aiCuffed>0)dodge=0;dodge=Math.max(.03,Math.min(.3,dodge));let evade=live&&Math.random()<dodge;if(this.data.activeBadge==='DeadeyeCrest'||(live&&(this.suppressNextDodge||this.suppressDodgeShots>0)))evade=false;if(live&&this.suppressNextDodge)this.suppressNextDodge=false;if(live&&this.suppressDodgeShots>0)this.suppressDodgeShots--;
       if(evade){this.aiAction='EVADED';window.ui?.callout('DEALER EVADED');this.saw=0;this.loseCash(15,'Missed / Evaded Shot');window.ui?.animateScene('ai-dodge')}
       else if(live){this.data.stats.shotsHit=(this.data.stats.shotsHit||0)+1;let damage=1+this.saw+(this.saw&&this.data.itemLevels.Saw>=20&&this.aiHp<=this.aiMax/2?1:0)+(this.data.skill.damage||0)+this.nextShotBonus;this.nextShotBonus=0;if(this.playerItems.includes('LaserSight')||this.data.selectedItems.includes('LaserSight'))damage+=1;if(live&&this.saw&&this.data.activeBadge==='LuckyBrass')damage+=1;this.aiHp=Math.max(0,this.aiHp-damage);this.addCash(25*this.multiplier(),'Live Hit');if(this.saw){this.saw=0;sound?.impact()}window.ui?.callout('LIVE HIT  •  '+damage+' DAMAGE');window.ui?.animateScene('ai-hit')}
       else{sound?.click();window.ui?.callout('BLUE BLANK')}
@@ -87,22 +89,22 @@ class GameEngine {
     const counts=this.remainingShells(),live=!!this.shells[0],knowsShell=!!this.aiProfile?.readsShell||this.aiHasLensIntel||counts.blank===0||this.shells.length===1;
     this.aiRead=knowsShell?this.shells[0]:null;
     const target=this.chooseAiTarget(live);this.pendingAiTarget=target;this.aiAction=target==='player'?'POINTS AT YOU':'AIMS AT THEMSELVES';window.ui?.refresh();
-    const predicts=knowsShell&&live&&target==='player'&&!this.cuffedPlayer&&Math.random()<.25;
+    const predicts=knowsShell&&live&&target==='player'&&!this.cuffedPlayer&&Math.random()<Math.min(.25,.05+Math.max(0,this.round-1)*.02);
     if(predicts){this.aiAction='POINTS AT YOU';window.ui?.refresh()}
     this.schedule(()=>{if(turn!==this.turnVersion)return;if(predicts){this.pendingAiTarget=target;this.predictionUsedForChamber=true;this.predictionActive=true;const duration=window.ui?.showPrediction()||1200;this.predictionTimer=this.schedule(()=>this.resolveAiPrediction(false,turn),duration)}else this.aiFire(turn)},predicts?1000+Math.random()*2000:900)
   }
   triggerAiPrediction(){if(!this.predictionActive)return;window.ui?.animateScene('player-dodge');window.ui?.animateScene('ai-dodge');this.resolveAiPrediction(true,this.turnVersion)}
-  resolveAiPrediction(triggered,turn){if(!this.predictionActive||turn!==this.turnVersion)return;this.predictionActive=false;this.clearScheduledTask(this.predictionTimer);this.predictionTimer=null;window.ui?.closePrediction();if(triggered){this.playerHp=Math.max(0,this.playerHp-1);window.ui?.callout('AI PREDICTED YOU • DECOY COST 1 HP');window.ui?.refresh();if(this.playerHp<=0){this.endRound();return}}else window.ui?.callout('DECOY IGNORED • REAL DODGE NEXT');this.schedule(()=>{if(turn===this.turnVersion)this.aiFire(turn,true)},350)}
+  resolveAiPrediction(triggered,turn){if(!this.predictionActive||turn!==this.turnVersion)return;this.predictionActive=false;this.clearScheduledTask(this.predictionTimer);this.predictionTimer=null;window.ui?.closePrediction();if(triggered){this.playerHp=Math.max(0,this.playerHp-1);window.ui?.callout('AI PREDICTED YOU • DECOY COST 1 HP');window.ui?.refresh();if(this.playerHp<=0){this.endRound();return}}else window.ui?.callout('DECOY IGNORED • REAL DODGE NEXT');this.phase='AI_TURN_START';this.aiTurnPending=true;this.aiGun=true;window.ui?.refresh();this.schedule(()=>{if(turn!==this.turnVersion||this.phase==='MENU'||this.phase==='END')return;this.phase='AI_TURN_START';this.aiFire(turn,true)},350)}
   useAiItem(live,target,skipCuffs=false){
     let item=null;
-    if(this.round>=3&&!this.aiHealingUsedThisRound&&this.aiHp<=this.aiMax-2&&this.aiItems.includes('Beer')&&Math.random()<.3+this.aiSkill*.5){item='Beer';this.aiHp=Math.min(this.aiMax,this.aiHp+1);this.aiHealingUsedThisRound=true}
-    else if(live&&target==='player'&&!this.cuffedPlayer&&!skipCuffs&&this.aiItems.includes('Cuffs')&&Math.random()<.2+this.aiSkill*.3){item='Cuffs';this.cuffedPlayer=true;window.ui?.setCuffed(true);window.ui?.showCuffs()}
-    else if(live&&target==='player'&&!this.aiSaw&&this.aiItems.includes('Saw')&&Math.random()<.4+this.aiSkill*.4){item='Saw';this.aiSaw=1}
+    if(this.round>=4&&!this.aiHealingUsedThisRound&&this.aiHp<=this.aiMax-2&&this.aiItems.includes('Beer')&&Math.random()<.1+this.aiSkill*.4){item='Beer';this.aiHp=Math.min(this.aiMax,this.aiHp+1);this.aiHealingUsedThisRound=true}
+    else if(this.round>=5&&live&&target==='player'&&!this.cuffedPlayer&&!skipCuffs&&this.aiItems.includes('Cuffs')&&Math.random()<.05+this.aiSkill*.35){item='Cuffs';this.cuffedPlayer=true;window.ui?.setCuffed(true);window.ui?.showCuffs()}
+    else if(this.round>=3&&live&&target==='player'&&!this.aiSaw&&this.aiItems.includes('Saw')&&Math.random()<.1+this.aiSkill*.65){item='Saw';this.aiSaw=1}
     if(item){this.aiItems.splice(this.aiItems.indexOf(item),1);window.ui?.callout('DEALER USES '+item+' • '+this.aiItems.length+'/6 GEAR');window.ui?.showAiItem(item)}
     return item
   }
   aiFire(turn=this.turnVersion,predictionFollowup=false){
-    if(turn!==this.turnVersion||this.phase!=='AI_TURN_START')return;this.aiTurnPending=false;if(this.shells.length===0){this.loadChamber();this.phase='AI_TURN_START';window.ui?.refresh();this.schedule(()=>{if(turn===this.turnVersion)this.aiTurn()},700);return}this.phase='AI_FIRING';this.aiGun=true;this.gunPicked=true;const live=!!this.shells[0];const target=this.pendingAiTarget||this.chooseAiTarget(live);this.pendingAiTarget=null;const item=this.useAiItem(live,target,predictionFollowup);this.shells.shift();this.aiRead=null;this.ejectShell(live,innerWidth*.5,innerHeight*.66);this.aiAction=(item?'USES '+item.toUpperCase()+' • ':'')+(live?target==='self'?'LIVE • GAMBLING ON SELF':'LIVE • AIMING AT YOU':target==='self'?'BLANK • TAKING AN EXTRA TURN':'BLANK • AIMING AT YOU');window.ui?.refresh();sound?.clack();
+    if(turn!==this.turnVersion||this.phase==='MENU'||this.phase==='END')return;if(predictionFollowup&&this.predictionActive)return;if(this.phase!=='AI_TURN_START'&&predictionFollowup)this.phase='AI_TURN_START';if(this.phase!=='AI_TURN_START')return;this.aiTurnPending=false;if(this.shells.length===0){this.loadChamber();this.phase='AI_TURN_START';window.ui?.refresh();this.schedule(()=>{if(turn===this.turnVersion)this.aiTurn()},700);return}this.phase='AI_FIRING';this.aiGun=true;this.gunPicked=true;const live=!!this.shells[0];const target=this.pendingAiTarget||this.chooseAiTarget(live);this.pendingAiTarget=null;const item=this.useAiItem(live,target,predictionFollowup);this.shells.shift();this.aiRead=null;this.ejectShell(live,innerWidth*.5,innerHeight*.66);this.aiAction=(item?'USES '+item.toUpperCase()+' • ':'')+(live?target==='self'?'LIVE • GAMBLING ON SELF':'LIVE • AIMING AT YOU':target==='self'?'BLANK • TAKING AN EXTRA TURN':'BLANK • AIMING AT YOU');window.ui?.refresh();sound?.clack();
     this.aiAction='SHOT FIRED • WAIT FOR IT';window.ui?.refresh();
     const outcomeDelay=live&&target==='player'&&!predictionFollowup?1000+Math.random()*2000:650;
     this.schedule(()=>{if(turn!==this.turnVersion)return;if(live&&target==='player'&&!this.cuffedPlayer)this.startIncomingDodge(live,target,turn);else this.resolveAiShot(live,false,target,turn)},outcomeDelay)
@@ -156,7 +158,7 @@ class GameEngine {
     this.aiBonusTurn=false;
     this.aiSaw=0;this.aiCuffed=0;this.cuffedPlayer=false;
     if(this.mode!=='hardcore')this.playerHp=Math.min(this.playerMax,this.playerHp+1+(this.data.skill.reserve||0));
-    this.aiMax=6+Math.floor((this.round-1)*1.35)+(this.aiProfile.hp||0);this.aiHp=this.aiMax;this.aiDodge=this.aiProfile.dodge||0;this.aiHealingUsedThisRound=false;
+    this.aiMax=4+Math.floor((this.round-1)*.8)+(this.aiProfile.hp||0);this.aiHp=this.aiMax;this.aiDodge=this.opponentDodgeChance();this.aiHealingUsedThisRound=false;
     this.data.stats.bestRound=Math.max(this.data.stats.bestRound,this.round);
     this.receipt=[];this.roundRewardPending=false;this.lock=false;
     this.persist();const chamberItems=this.loadChamber();this.beginPlayerTurn();window.ui?.showGame();window.ui?.refresh();window.ui?.callout(`ROUND ${this.round} • YOU +${chamberItems.playerItemsAdded} / AI +${chamberItems.aiItemsAdded} ITEMS`)

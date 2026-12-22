@@ -132,7 +132,7 @@ class UIController {
       b.onmouseenter=()=>this.showItemTooltip(name,b,level);b.onmouseleave=()=>this.hideItemTooltip();b.onfocus=()=>this.showItemTooltip(name,b,level);b.onblur=()=>this.hideItemTooltip();b.onclick=()=>{if(!(g.itemCooldowns?.[name]>0))g.useItem(name)};tray.appendChild(b)
     });
     const choose=g.phase==='PLAYER_ITEMS_AND_GUN_CHOICE'&&!g.gunPicked;document.getElementById('pickupGun').classList.toggle('hidden',!choose);document.getElementById('targetControls').classList.toggle('hidden',g.phase!=='PLAYER_FIRING_ANIMATION');
-    this.canvas.setState({phase:g.phase,aim:g.pendingTarget||'table',aiAction:g.aiAction,aiGun:g.aiGun,sawed:g.saw>0,shells:g.shells,ejected:g.ejected,recoil:g.phase==='PLAYER_FIRING_ANIMATION'?.3:0,shake:g.data.settings.screenShake&&!g.data.settings.reduceMotion&&g.phase==='QTE_OR_RESOLUTION'?4:0,reduceMotion:g.data.settings.reduceMotion,aiName:g.aiName||'The House',aiPassive:g.aiPassive,skin:g.data.skin})
+    this.canvas.setState({phase:g.phase,aim:g.pendingTarget||'table',aiAction:g.aiAction,aiGun:g.aiGun,sawed:g.saw>0,shells:g.shells,ejected:g.ejected,recoil:g.phase==='PLAYER_FIRING_ANIMATION'?.3:0,shake:g.data.settings.screenShake&&!g.data.settings.reduceMotion&&g.phase==='QTE_OR_RESOLUTION'?4:0,reduceMotion:g.data.settings.reduceMotion,aiName:g.aiName||'The House',aiPassive:g.aiPassive,aiLevel:g.round,aiDodgeChance:Math.round((g.opponentDodgeChance?.()||.03)*100),skin:g.data.skin})
   }
   animateScene(action){if(this.game.data.settings.reduceMotion)return;this.canvas.animateAction(action)}
   setCuffed(cuffed){document.getElementById('cuffStatus').classList.toggle('hidden',!cuffed)}
