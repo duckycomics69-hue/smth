@@ -22,10 +22,14 @@ window.BADGES=Object.fromEntries(Object.entries(window.BADGE_CATALOG).map(([k,v]
 window.SKIN_CATALOG=['Rust Iron','Matte Obsidian','Crimson Lacquer','Gilded Barrel','Neon Syndicate','Ivory Vice','Void Chrome','Copper Jack'];
 window.SKIN_REBIRTH_REQUIREMENTS={'Rust Iron':0,'Matte Obsidian':0,'Crimson Lacquer':1,'Gilded Barrel':1,'Neon Syndicate':2,'Ivory Vice':2,'Void Chrome':3,'Copper Jack':3};
 window.AI_ARCHETYPES=[
- {name:'The House',passive:'Balanced aim and health.',dodge:.05},
- {name:'The Broker',passive:'Reads the chamber and keeps blank turns.',dodge:.1,readsShell:true},
- {name:'The Syndicate',passive:'Live shots deal +1 damage.',dodge:.08,damage:1},
- {name:'The Warden',passive:'Starts each round with +2 HP.',dodge:.06,hp:2},
- {name:'The Phantom',passive:'Harder to hit; evasion rises with each stage.',dodge:.16},
- {name:'The Saint',passive:'Recovers 1 HP when a new chamber is loaded.',dodge:.1,heal:1}
+ {name:'The Rookie',passive:'Unsteady aim; no special tricks.',dodge:.01,minRound:1},
+ {name:'The House',passive:'Balanced aim and health.',dodge:.025,minRound:2},
+ {name:'The Gambler',passive:'Takes risks when the chamber looks safe.',dodge:.035,riskTolerance:.08,minRound:4},
+ {name:'The Trickster',passive:'Quick hands and sharper reflexes.',dodge:.07,minRound:5},
+ {name:'The Broker',passive:'Reads the chamber and keeps blank turns.',dodge:.075,readsShell:true,minRound:7},
+ {name:'The Syndicate',passive:'Live shots deal +1 damage.',dodge:.075,damage:1,minRound:9},
+ {name:'The Enforcer',passive:'Hits harder after taking heavy damage.',dodge:.06,corneredDamage:1,minRound:11},
+ {name:'The Warden',passive:'Starts each round with +2 HP.',dodge:.08,hp:2,minRound:13},
+ {name:'The Phantom',passive:'Harder to hit; evasion rises with each round.',dodge:.12,minRound:15},
+ {name:'The Saint',passive:'Reads the chamber and rarely wastes a shot.',dodge:.1,readsShell:true,minRound:18}
 ];

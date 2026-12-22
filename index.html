@@ -8,6 +8,19 @@
 </head>
 <body>
   <canvas id="scene" aria-label="Tactical roulette game scene"></canvas>
+  <iframe
+    id="dealerModel"
+    class="dealer-model"
+    title="Animated low-poly dealer model from Sketchfab"
+    allow="autoplay; fullscreen; xr-spatial-tracking"
+    referrerpolicy="strict-origin-when-cross-origin"
+    loading="lazy"
+    allowfullscreen></iframe>
+  <a
+    id="dealerCredit"
+    class="dealer-credit hidden"
+    target="_blank"
+    rel="noopener noreferrer"></a>
   <div id="lensFlash" class="lens-flash hidden" aria-live="assertive">
     <div><span>X-RAY SCAN</span><strong id="lensResult"></strong></div>
   </div>
@@ -76,10 +89,13 @@
 
   <div id="itemTooltip" class="item-tooltip hidden" role="tooltip"></div>
   <aside id="actionCallout" class="action-callout hidden"></aside>
+  <aside id="aiItemEffect" class="ai-item-effect hidden" aria-live="polite">
+    <strong id="aiItemIcon"></strong><span id="aiItemLabel"></span>
+  </aside>
 
   <section id="qte" class="qte hidden" aria-live="assertive">
     <div class="qte-box">
-      <button id="qteRunExit" class="qte-run-exit hidden" type="button" aria-label="Exit endless QTE practice">×</button>
+      <button id="qteRunExit" class="qte-run-exit hidden" type="button" aria-label="Exit QTE practice">×</button>
       <p id="qteTitle">DODGE</p>
       <p id="qteRules" class="qte-rules"></p>
       <div id="qteFakeCountdown" class="fake-countdown hidden" aria-hidden="true"></div>
